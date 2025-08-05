@@ -1,36 +1,156 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Company Expense Tracker
 
-## Getting Started
+A modern web application for tracking company expenses with split-wise functionality. Built with Next.js, TypeScript, Tailwind CSS, and Supabase.
 
-First, run the development server:
+## Features
+
+- **User Authentication**: Secure email/password authentication with Supabase
+- **Add Expenses**: Add expenses with details including who paid, reason, date, and amount
+- **Monthly Summary**: View detailed monthly summaries with balances
+- **Split-wise Logic**: Automatically calculate balances between Thrisha, Rinshad, and Ameen
+- **Company Expenses**: Separate tracking for company-paid expenses
+- **Modern UI**: Clean, responsive design with Tailwind CSS
+- **Real-time Updates**: Instant updates when expenses are added
+
+## Tech Stack
+
+- **Frontend**: Next.js 14 with App Router
+- **Styling**: Tailwind CSS
+- **Authentication**: Supabase Auth
+- **Database**: Supabase PostgreSQL
+- **Icons**: Lucide React
+- **Date Handling**: date-fns
+
+## Setup Instructions
+
+### 1. Clone and Install Dependencies
+
+```bash
+cd expense-tracker
+npm install
+```
+
+### 2. Set up Supabase
+
+1. Create a new project at [supabase.com](https://supabase.com)
+2. Go to Settings > API to get your project URL and anon key
+3. Create a `.env.local` file in the root directory:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
+```
+
+### 3. Set up Database
+
+1. Go to your Supabase dashboard
+2. Navigate to SQL Editor
+3. Run the following SQL to create the expenses table:
+
+```sql
+-- Create expenses table
+CREATE TABLE IF NOT EXISTS expenses (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  paid_by TEXT NOT NULL CHECK (paid_by IN ('Thrisha', 'Rinshad', 'Ameen', 'Company')),
+  reason TEXT NOT NULL,
+  date DATE NOT NULL,
+  amount DECIMAL(10,2) NOT NULL CHECK (amount > 0),
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Enable Row Level Security
+ALTER TABLE expenses ENABLE ROW LEVEL SECURITY;
+
+-- Create RLS policies
+CREATE POLICY "Users can view their own expenses" ON expenses
+  FOR SELECT USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can insert their own expenses" ON expenses
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update their own expenses" ON expenses
+  FOR UPDATE USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete their own expenses" ON expenses
+  FOR DELETE USING (auth.uid() = user_id);
+```
+
+### 4. Run the Development Server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to view the application.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 5. Deploy to Vercel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Push your code to GitHub
+2. Connect your repository to Vercel
+3. Add your environment variables in Vercel dashboard
+4. Deploy!
 
-## Learn More
+## Usage
 
-To learn more about Next.js, take a look at the following resources:
+### Adding Expenses
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Sign in with your email and password
+2. Navigate to "Add Expense" tab
+3. Fill in the details:
+   - **Paid By**: Select from Thrisha, Rinshad, Ameen, or Company
+   - **Date**: Choose the expense date
+   - **Reason**: Enter the expense reason
+   - **Amount**: Enter the expense amount
+4. Click "Add Expense"
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Viewing Monthly Summary
 
-## Deploy on Vercel
+1. Navigate to "Monthly Summary" tab
+2. Select the month you want to view
+3. View:
+   - Total spent for the month
+   - Individual vs Company expenses
+   - Balance calculations for each person
+   - Complete list of expenses
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Balance Logic
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Individual Expenses**: When someone receives money, it's split equally among all three people
+- **Company Expenses**: Not included in individual splits
+- **Balance Calculation**: Shows how much each person owes or should receive
+- **Positive Balance**: Person owes money to others (red arrow down)
+- **Negative Balance**: Person should receive money from others (green arrow up)
+- **Currency**: All amounts are displayed in Indian Rupees (₹)
+
+## Project Structure
+
+```
+src/
+├── app/                    # Next.js app router
+├── components/             # React components
+│   ├── auth/              # Authentication components
+│   ├── expenses/          # Expense-related components
+│   └── layout/            # Layout components
+├── contexts/              # React contexts
+├── lib/                   # Utility functions
+└── types/                 # TypeScript type definitions
+```
+
+## Environment Variables
+
+- `NEXT_PUBLIC_SUPABASE_URL`: Your Supabase project URL
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Your Supabase anon key
+- `SUPABASE_SERVICE_ROLE_KEY`: Your Supabase service role key
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Submit a pull request
+
+## License
+
+MIT License
